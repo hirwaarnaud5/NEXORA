@@ -1,57 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { formatProductName, formatRwf } from "../lib/money";
 import { isMattressProduct } from "../lib/stock";
-import { supabase } from "../lib/supabase";
-
-function ProductImage({ product }) {
-  const [imageUrl, setImageUrl] = useState("");
-  const [imageError, setImageError] = useState("");
-
-  useEffect(() => {
-    if (!product.image_path) return undefined;
-    let active = true;
-    supabase.storage
-      .from("product-images")
-      .createSignedUrl(product.image_path, 3600)
-      .then(({ data, error }) => {
-        if (!active) return;
-        if (error) {
-          setImageError(error.message);
-          return;
-        }
-        setImageUrl(data.signedUrl);
-      })
-      .catch((error) => {
-        if (active) setImageError(error.message || "Image could not be loaded.");
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [product.image_path]);
-
-  if (!product.image_path) {
-    return <div className="gallery-photo-placeholder">No image uploaded</div>;
-  }
-  if (imageError) {
-    return (
-      <div className="gallery-photo-placeholder" role="status">
-        Image unavailable: {imageError}
-      </div>
-    );
-  }
-  if (!imageUrl) {
-    return <div className="gallery-photo-placeholder" role="status">Loading image…</div>;
-  }
-  return (
-    <img
-      src={imageUrl}
-      alt={formatProductName(product)}
-      loading="lazy"
-      onError={() => setImageError("the signed image link may have expired")}
-    />
-  );
-}
 
 export default function ProductGallery({ products, loading }) {
   const [search, setSearch] = useState("");
@@ -73,7 +22,7 @@ export default function ProductGallery({ products, loading }) {
         <div>
           <div className="eyebrow">MATTRESS CATALOGUE</div>
           <h2 id="gallery-title">In-stock mattresses</h2>
-          <p className="muted">Mattresses currently available in the shop, with their images and prices.</p>
+          <p className="muted">Mattresses currently available in the shop, with their prices.</p>
         </div>
         <label className="field gallery-search">
           <span>Search mattresses</span>
@@ -102,12 +51,6 @@ export default function ProductGallery({ products, loading }) {
         <div className="gallery-grid">
           {visibleProducts.map((product) => (
             <article className="gallery-card" key={product.id}>
-              <div className="gallery-card__photo">
-                <ProductImage
-                  key={`${product.id}:${product.image_path || "no-image"}`}
-                  product={product}
-                />
-              </div>
               <div className="gallery-card__content">
                 <div className="eyebrow">{product.category}</div>
                 <h3>{formatProductName(product)}</h3>

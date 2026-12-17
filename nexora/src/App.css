@@ -1404,32 +1404,6 @@ p {
   box-shadow: var(--shadow);
 }
 
-.gallery-card__photo {
-  display: grid;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  place-items: center;
-  background: #edf2f7;
-}
-
-.gallery-card__photo img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.gallery-photo-placeholder {
-  display: grid;
-  width: 100%;
-  height: 100%;
-  place-items: center;
-  padding: 18px;
-  color: #65768a;
-  font-size: 0.85rem;
-  text-align: center;
-}
-
 .gallery-card__content {
   padding: 17px;
 }

@@ -68,9 +68,12 @@ export default function StockManager({ products, loading, onReload }) {
       const missingFunction =
         receiveError.code === "PGRST202" ||
         /could not find the function public\.receive_stock/i.test(receiveError.message || "");
+      const outdatedProductIdType =
+        receiveError.code === "22P02" ||
+        /invalid input syntax for type bigint/i.test(receiveError.message || "");
       setError(
-        missingFunction
-          ? "Stock was not updated: Supabase is missing the receive_stock function. Run the latest supabase/schema.sql in the Supabase SQL Editor, then retry."
+        missingFunction || outdatedProductIdType
+          ? "Stock was not updated: Supabase has an outdated stock function or product ID type. Run the latest supabase/schema.sql in the Supabase SQL Editor, then retry."
           : `Stock was not updated: ${receiveError.message || "Unexpected network error."}`,
       );
     } finally {
