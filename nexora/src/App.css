@@ -975,6 +975,52 @@ p {
   background: #f5f7fb;
 }
 
+.startup-screen {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100svh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 24px;
+  color: #fff;
+  background: linear-gradient(145deg, #102d54, #215b91);
+  text-align: center;
+}
+
+.startup-screen__logo {
+  display: block;
+  width: clamp(120px, 30vw, 160px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 24px;
+  object-fit: contain;
+  box-shadow: 0 16px 38px rgba(5, 24, 49, 0.3);
+}
+
+.startup-screen__spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  border-top-color: var(--yellow-500);
+  border-radius: 50%;
+  animation: startup-spin 850ms linear infinite;
+}
+
+.startup-screen__status {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+@keyframes startup-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .login-card,
 .setup-card {
   width: min(440px, calc(100% - 32px));
@@ -1465,6 +1511,10 @@ p {
   *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .startup-screen__spinner {
+    animation-duration: 0.01ms;
   }
 }
 

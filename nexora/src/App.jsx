@@ -22,6 +22,22 @@ const TABS = [
   ["products", "Products & prices"],
 ];
 
+function StartupScreen() {
+  return (
+    <main className="startup-screen">
+      <img
+        className="startup-screen__logo"
+        src="/Nexora%20Mattress%20Logo%20Icon.png"
+        alt="Nexora Mattress"
+        width="160"
+        height="160"
+      />
+      <span className="startup-screen__spinner" aria-hidden="true" />
+      <p className="startup-screen__status" role="status">Starting your shop…</p>
+    </main>
+  );
+}
+
 export default function App() {
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
@@ -136,12 +152,7 @@ export default function App() {
   }
 
   if (authLoading) {
-    return (
-      <main className="setup-screen">
-        <Header title="Nexora Shop" subtitle="Rwandafoam shop manager" />
-        <p className="loading-message" role="status">Checking your session…</p>
-      </main>
-    );
+    return <StartupScreen />;
   }
 
   if (!session) {
