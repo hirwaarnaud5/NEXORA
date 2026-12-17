@@ -48,7 +48,7 @@ Test in this order using a test shop/data set before entering live sales:
 1. **Authentication:** sign in with the owner account; confirm the dashboard is hidden while signed out. Test a wrong password and confirm a clear error. Confirm public sign-up is unavailable.
 2. **Price-list import:** import a small CSV with columns `category,size,density,variant,buying_price`. Include a row containing `-` and verify it is skipped. Import again with a changed buying price; verify the product updates and its selling price stays unchanged. Test a malformed CSV and verify it reports an error without importing.
 3. **Selling prices:** search for a product, save a manual selling price, and reload. Apply a fixed markup to products with no selling price. Apply a percentage to a filtered set and verify the result is rounded to the nearest 100 RWF.
-4. **Stock:** after running the latest `supabase/schema.sql`, open **Stock**. Add the opening count for a mattress using **Add stock**. Confirm its on-hand count and low-stock status update.
+4. **Stock:** after running the latest `supabase/schema.sql`, open **Stock**. Add the opening count for a mattress using **Add stock**. Confirm its on-hand count and low-stock status update. Delete an out-of-stock product and verify its sales history remains.
 5. **In-stock gallery:** open **In-stock mattresses**. Verify only mattress products with stock above zero appear and buying/selling prices are correct. Search for a product.
 6. **Offline sales:** while online, sign in and open the catalogue once to cache products. In browser DevTools, switch Network to **Offline**, record a sale, and verify it says it is saved on the device and appears as **Waiting to sync** in Sales history. Switch online and keep the app open; verify it syncs once and the queue clears. For two-device stock conflicts, sell available stock on one device while the other is offline; verify the offline sale is marked **Needs attention** on reconnect rather than discarded.
 7. **Sale entry:** record a mattress sale; verify the on-hand count decreases and the live income, cost and profit are correct. Try selling more than the available count and verify it is rejected without saving. Record a non-mattress sale and verify it does not change mattress stock. Try invalid/decimal input and a below-cost price.
@@ -64,6 +64,7 @@ Test in this order using a test shop/data set before entering live sales:
 - Products and sales are accessible to all authenticated users in this one-shop Supabase project. Disable public sign-ups and only create trusted users.
 - Product and sale reads are paginated in 1,000-row requests to avoid Supabase's default response limit.
 - The Stock tab tracks mattress categories only; toppers, pillows and Other products are excluded. Low stock means three or fewer units.
+- Only mattresses with zero units on hand can be deleted from the Stock tab. Deleting a product keeps its historical sales.
 - The In-stock mattresses tab is private to signed-in users and shows buying and selling prices.
 - Sales decrease stock atomically. Deleting a sale does not automatically add the units back; use **Add stock** if correcting inventory.
 - Offline queues are device-local until synchronization. Do not clear the browser's site data while pending sales are waiting to sync.

@@ -81,6 +81,44 @@ export default function StockManager({ products, loading, onReload }) {
     }
   }
 
+  async function deleteOutOfStockProduct(product) {
+    const productName = formatProductName(product);
+    if (Number(product.stock_quantity) !== 0) {
+      setError("Only out-of-stock mattresses can be deleted.");
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Delete ${productName} from the product catalogue? Existing sales history will be kept.`,
+    );
+    if (!confirmed) return;
+
+    setError("");
+    setMessage("");
+    setBusyProductId(product.id);
+    try {
+      const { data, error: deleteError } = await supabase
+        .from("products")
+        .delete()
+        .eq("id", product.id)
+        .eq("stock_quantity", 0)
+        .select("id");
+      if (deleteError) throw deleteError;
+      if (!data?.length) {
+        setError(`${productName} was not deleted because it is no longer out of stock. Refresh and retry.`);
+        onReload();
+        return;
+      }
+
+      setMessage(`${productName} was removed. Existing sales history was kept.`);
+      onReload();
+    } catch (deleteError) {
+      setError(`Product could not be deleted: ${deleteError.message || "Unexpected network error."}`);
+    } finally {
+      setBusyProductId(null);
+    }
+  }
+
   return (
     <section className="page-section" aria-labelledby="stock-title">
       <div className="page-heading">
@@ -154,6 +192,7 @@ export default function StockManager({ products, loading, onReload }) {
                     <th scope="col">On hand</th>
                     <th scope="col">Status</th>
                     <th scope="col">Add received units</th>
+                    <th scope="col">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -216,6 +255,21 @@ export default function StockManager({ products, loading, onReload }) {
                               {busyProductId === product.id ? "Adding…" : "Add stock"}
                             </button>
                           </div>
+                        </td>
+                        <td data-label="Actions">
+                          {quantity === 0 ? (
+                            <button
+                              className="button button--danger button--small"
+                              type="button"
+                              aria-label={`Delete out-of-stock mattress ${formatProductName(product)}`}
+                              disabled={busyProductId !== null}
+                              onClick={() => deleteOutOfStockProduct(product)}
+                            >
+                              {busyProductId === product.id ? "Deleting…" : "Delete"}
+                            </button>
+                          ) : (
+                            <span className="muted" aria-hidden="true">—</span>
+                          )}
                         </td>
                       </tr>
                     );
