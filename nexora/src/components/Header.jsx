@@ -38,9 +38,18 @@ export default function Header({
         ))}
       </svg>
       <div className="wave-header__text">
-        <div className="wave-header__brand">
-          <h1 className="wave-header__title">{title}</h1>
-          {subtitle && <p className="wave-header__sub">{subtitle}</p>}
+        <div className="wave-header__identity">
+          <img
+            className="wave-header__logo"
+            src="/nexora-app-icon-192.png"
+            alt=""
+            width="44"
+            height="44"
+          />
+          <div className="wave-header__brand">
+            <h1 className="wave-header__title">{title}</h1>
+            {subtitle && <p className="wave-header__sub">{subtitle}</p>}
+          </div>
         </div>
         {children && <div className="wave-header__actions">{children}</div>}
       </div>

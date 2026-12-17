@@ -1,12 +1,14 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Header from "./components/Header";
 import Dashboard from "./components/Dashboard";
+import AccountMenu from "./components/AccountMenu";
 import LoginForm from "./components/LoginForm";
 import ProductManager from "./components/ProductManager";
 import ProductGallery from "./components/ProductGallery";
 import SaleForm from "./components/SaleForm";
 import SalesHistory from "./components/SalesHistory";
 import StockManager from "./components/StockManager";
+import OfflineSyncStatus from "./components/OfflineSyncStatus";
 import { loadProducts } from "./lib/data";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import "./App.css";
@@ -29,6 +31,9 @@ export default function App() {
   const [productsLoading, setProductsLoading] = useState(false);
   const [productsError, setProductsError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+  const [pendingSales, setPendingSales] = useState([]);
+  const [pendingSalesLoading, setPendingSalesLoading] = useState(true);
+  const [salesRefreshKey, setSalesRefreshKey] = useState(0);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return undefined;
@@ -40,6 +45,7 @@ export default function App() {
       if (error) setAuthError(error.message);
       setSession(data.session);
       setProductsLoading(Boolean(data.session));
+      setPendingSalesLoading(Boolean(data.session));
       setAuthLoading(false);
     };
 
@@ -49,7 +55,11 @@ export default function App() {
     } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
       setProductsLoading(Boolean(nextSession));
-      if (!nextSession) setProducts([]);
+      setPendingSalesLoading(Boolean(nextSession));
+      if (!nextSession) {
+        setProducts([]);
+        setPendingSales([]);
+      }
       setAuthError("");
     });
 
@@ -65,7 +75,7 @@ export default function App() {
     }
 
     let active = true;
-    loadProducts()
+    loadProducts(session.user.id)
       .then((rows) => {
         if (active) setProducts(rows);
       })
@@ -81,11 +91,33 @@ export default function App() {
     };
   }, [session, refreshKey]);
 
-  const refreshProducts = () => {
+  const refreshProducts = useCallback(() => {
     setProductsLoading(true);
     setProductsError("");
     setRefreshKey((key) => key + 1);
-  };
+  }, []);
+
+  const refreshAfterSync = useCallback(() => {
+    setSalesRefreshKey((key) => key + 1);
+    refreshProducts();
+  }, [refreshProducts]);
+
+  const availableProducts = useMemo(() => {
+    const queuedByProduct = new Map();
+    pendingSales.forEach((sale) => {
+      queuedByProduct.set(
+        sale.product_id,
+        (queuedByProduct.get(sale.product_id) || 0) + sale.quantity,
+      );
+    });
+    return products.map((product) => ({
+      ...product,
+      stock_quantity: Math.max(
+        0,
+        (product.stock_quantity || 0) - (queuedByProduct.get(product.id) || 0),
+      ),
+    }));
+  }, [pendingSales, products]);
 
   if (!isSupabaseConfigured) {
     return (
@@ -131,19 +163,14 @@ export default function App() {
   return (
     <div className="app-shell">
       <Header title="Nexora Shop" subtitle="Rwandafoam · Shop manager">
-        <div className="header-account">
-          <span className="account-email">{session.user.email}</span>
-          <button
-            className="button button--quiet header-signout"
-            type="button"
-            onClick={async () => {
-              const { error } = await supabase.auth.signOut();
-              if (error) setAuthError(error.message);
-            }}
-          >
-            Sign out
-          </button>
-        </div>
+        <AccountMenu
+          email={session.user.email}
+          onSignOut={async () => {
+            const { error } = await supabase.auth.signOut();
+            if (error) throw error;
+            setAuthError("");
+          }}
+        />
       </Header>
 
       <main className="app-main">
@@ -160,6 +187,13 @@ export default function App() {
             </button>
           ))}
         </nav>
+        <OfflineSyncStatus
+          userId={session.user.id}
+          pendingSales={pendingSales}
+          onPendingChange={setPendingSales}
+          onPendingLoadingChange={setPendingSalesLoading}
+          onSynced={refreshAfterSync}
+        />
 
         {productsError && (
           <div className="alert alert--error" role="alert">
@@ -172,26 +206,40 @@ export default function App() {
         {authError && <div className="alert alert--error" role="alert">{authError}</div>}
 
         {activeTab === "dashboard" && (
-          <Dashboard productsLoading={productsLoading} productsCount={products.length} />
+          <Dashboard
+            productsLoading={productsLoading}
+            productsCount={products.length}
+            userId={session.user.id}
+            pendingSales={pendingSales}
+            reloadKey={salesRefreshKey}
+          />
         )}
         {activeTab === "sale" && (
           <SaleForm
-            products={products}
+            products={availableProducts}
             productsLoading={productsLoading}
+            pendingSalesLoading={pendingSalesLoading}
+            userId={session.user.id}
             onGoToProducts={() => setActiveTab("products")}
             onSaved={refreshProducts}
           />
         )}
-        {activeTab === "history" && <SalesHistory />}
+        {activeTab === "history" && (
+          <SalesHistory
+            userId={session.user.id}
+            pendingSales={pendingSales}
+            reloadKey={salesRefreshKey}
+          />
+        )}
         {activeTab === "stock" && (
           <StockManager
-            products={products}
+            products={availableProducts}
             loading={productsLoading}
             onReload={refreshProducts}
           />
         )}
         {activeTab === "gallery" && (
-          <ProductGallery products={products} loading={productsLoading} />
+          <ProductGallery products={availableProducts} loading={productsLoading} />
         )}
         {activeTab === "products" && (
           <ProductManager

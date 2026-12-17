@@ -112,6 +112,7 @@ export function downloadSalesCsv(sales) {
     "income",
     "cost",
     "profit",
+    "sync_status",
   ];
   const escape = (value) => `"${String(value ?? "").replaceAll('"', '""')}"`;
   const rows = sales.map((sale) => [
@@ -123,6 +124,7 @@ export function downloadSalesCsv(sales) {
     sale.sold_price * sale.quantity,
     sale.buying_price_at_sale * sale.quantity,
     (sale.sold_price - sale.buying_price_at_sale) * sale.quantity,
+    sale.sync_status || "synced",
   ]);
   const content = [headers, ...rows].map((row) => row.map(escape).join(",")).join("\r\n");
   const blob = new Blob(["\uFEFF", content], { type: "text/csv;charset=utf-8" });

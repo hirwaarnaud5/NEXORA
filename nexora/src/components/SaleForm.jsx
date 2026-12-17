@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { supabase } from "../lib/supabase";
 import { formatProductName, formatRwf, parsePositiveWholeNumber } from "../lib/money";
 import { isMattressProduct } from "../lib/stock";
+import { submitSale } from "../lib/offlineSales";
 
 function unique(values) {
   return [...new Set(values)].sort((a, b) => a.localeCompare(b));
@@ -24,7 +24,14 @@ function ProductSelect({ label, options, value, onChange, displayEmpty = false }
   );
 }
 
-export default function SaleForm({ products, productsLoading, onGoToProducts, onSaved }) {
+export default function SaleForm({
+  products,
+  productsLoading,
+  pendingSalesLoading,
+  userId,
+  onGoToProducts,
+  onSaved,
+}) {
   const [category, setCategory] = useState(null);
   const [size, setSize] = useState(null);
   const [density, setDensity] = useState(null);
@@ -105,16 +112,12 @@ export default function SaleForm({ products, productsLoading, onGoToProducts, on
 
     setSaving(true);
     try {
-      const { error: saveError } = await supabase.rpc("record_sale", {
-        p_product_id: selectedProduct.id,
-        p_quantity: parsedQuantity,
-        p_sold_price: parsedPrice,
-      });
-      if (saveError) {
-        setError(`Sale was not saved: ${saveError.message}`);
-        return;
-      }
-      setSuccess("Sale saved successfully.");
+      const result = await submitSale(userId, selectedProduct, parsedQuantity, parsedPrice);
+      setSuccess(
+        result.queued
+          ? "Sale saved on this device. It will sync when the internet connection returns."
+          : "Sale saved successfully.",
+      );
       setQuantity("1");
       onSaved();
     } catch (saveError) {
@@ -124,7 +127,7 @@ export default function SaleForm({ products, productsLoading, onGoToProducts, on
     }
   }
 
-  if (productsLoading && products.length === 0) {
+  if (productsLoading || pendingSalesLoading) {
     return <p className="loading-message" role="status">Loading products…</p>;
   }
 

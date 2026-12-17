@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { loadAllSales } from "../lib/data";
 import { formatProductName, formatRwf } from "../lib/money";
+import { mergePendingSales } from "../lib/offlineStore";
 
 const currency = formatRwf;
 
@@ -41,15 +42,21 @@ function formatSaleDate(value) {
   }).format(new Date(value));
 }
 
-export default function Dashboard({ productsLoading, productsCount }) {
+export default function Dashboard({
+  productsLoading,
+  productsCount,
+  userId,
+  pendingSales,
+  reloadKey,
+}) {
   const [sales, setSales] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [reloadKey, setReloadKey] = useState(0);
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     let active = true;
-    loadAllSales()
+    loadAllSales(userId)
       .then((rows) => {
         if (active) {
           setSales(rows);
@@ -65,25 +72,29 @@ export default function Dashboard({ productsLoading, productsCount }) {
     return () => {
       active = false;
     };
-  }, [reloadKey]);
+  }, [retryKey, reloadKey, userId]);
 
   function retry() {
     setError("");
     setLoading(true);
-    setReloadKey((key) => key + 1);
+    setRetryKey((key) => key + 1);
   }
 
+  const allSales = useMemo(
+    () => mergePendingSales(sales, pendingSales),
+    [pendingSales, sales],
+  );
   const periods = useMemo(() => {
     const now = new Date();
     return getPeriods(now).map(([label, start]) => {
       const periodSales = start
-        ? sales.filter((sale) => new Date(sale.sold_at) >= start && new Date(sale.sold_at) <= now)
-        : sales;
+        ? allSales.filter((sale) => new Date(sale.sold_at) >= start && new Date(sale.sold_at) <= now)
+        : allSales;
       return { label, ...totalsFor(periodSales), count: periodSales.length };
     });
-  }, [sales]);
+  }, [allSales]);
 
-  const recentSales = sales.slice(0, 6);
+  const recentSales = allSales.slice(0, 6);
 
   return (
     <section className="page-section" aria-labelledby="dashboard-title">
@@ -152,6 +163,7 @@ export default function Dashboard({ productsLoading, productsCount }) {
                     <th scope="col">Qty</th>
                     <th scope="col">Income</th>
                     <th scope="col">Profit</th>
+                    <th scope="col">Sync</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -165,6 +177,15 @@ export default function Dashboard({ productsLoading, productsCount }) {
                         <span className={sale.sold_price < sale.buying_price_at_sale ? "negative" : "positive"}>
                           {currency((sale.sold_price - sale.buying_price_at_sale) * sale.quantity)}
                         </span>
+                      </td>
+                      <td data-label="Sync">
+                        {sale.sync_status ? (
+                          <span className={`sync-status sync-status--${sale.sync_status}`}>
+                            {sale.sync_status === "failed" ? "Needs attention" : "Waiting to sync"}
+                          </span>
+                        ) : (
+                          <span className="sync-status sync-status--synced">Synced</span>
+                        )}
                       </td>
                     </tr>
                   ))}

@@ -13,7 +13,13 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['logo-nobg.png', 'pwa-icon.svg'],
+      includeAssets: [
+        'Nexora General Business Logo.png',
+        'Nexora Mattress Logo Icon.png',
+        'NGB Lettermark App Icon.png',
+        'nexora-app-icon-192.png',
+        'nexora-app-icon-512.png',
+      ],
       manifest: {
         name: 'Nexora Rwandafoam Shop Manager',
         short_name: 'Nexora Shop',
@@ -24,9 +30,15 @@ export default defineConfig({
         start_url: '/',
         icons: [
           {
-            src: '/pwa-icon.svg',
-            sizes: 'any',
-            type: 'image/svg+xml',
+            src: '/nexora-app-icon-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: '/nexora-app-icon-512.png',
+            sizes: '512x512',
+            type: 'image/png',
             purpose: 'any',
           },
         ],
