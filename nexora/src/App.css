@@ -1382,26 +1382,6 @@ p {
   background: #fff0f0;
 }
 
-.upload-image-button {
-  position: relative;
-  overflow: hidden;
-  cursor: pointer;
-}
-
-.upload-image-button:focus-within {
-  outline: 3px solid #e6b526;
-  outline-offset: 3px;
-}
-
-.upload-image-input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-
 .gallery-heading {
   align-items: flex-end;
 }
@@ -1500,7 +1480,7 @@ p {
 
 @media (min-width: 651px) {
   .stock-table {
-    min-width: 920px;
+    min-width: 780px;
   }
 }
 

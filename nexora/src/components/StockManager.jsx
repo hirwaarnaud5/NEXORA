@@ -4,17 +4,6 @@ import { LOW_STOCK_THRESHOLD, isMattressProduct } from "../lib/stock";
 import { supabase } from "../lib/supabase";
 
 const ROWS_PER_PAGE = 40;
-const PRODUCT_IMAGE_BUCKET = "product-images";
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
-const IMAGE_EXTENSIONS = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
-
-function createImagePath(productId, extension) {
-  return `products/${productId}/${crypto.randomUUID()}.${extension}`;
-}
 
 export default function StockManager({ products, loading, onReload }) {
   const [search, setSearch] = useState("");
@@ -76,66 +65,14 @@ export default function StockManager({ products, loading, onReload }) {
       setReceiveQuantities((current) => ({ ...current, [product.id]: "" }));
       onReload();
     } catch (receiveError) {
-      setError(`Stock was not updated: ${receiveError.message || "Unexpected network error."}`);
-    } finally {
-      setBusyProductId(null);
-    }
-  }
-
-  async function uploadImage(product, file) {
-    setError("");
-    setMessage("");
-    const extension = IMAGE_EXTENSIONS[file.type];
-    if (!extension) {
-      setError("Choose a JPG, PNG, or WebP image.");
-      return;
-    }
-    if (file.size > MAX_IMAGE_SIZE) {
-      setError("Images must be 5 MB or smaller.");
-      return;
-    }
-
-    const imagePath = createImagePath(product.id, extension);
-    setBusyProductId(product.id);
-    try {
-      const { error: uploadError } = await supabase.storage
-        .from(PRODUCT_IMAGE_BUCKET)
-        .upload(imagePath, file, {
-          cacheControl: "0",
-          contentType: file.type,
-          upsert: false,
-        });
-      if (uploadError) throw uploadError;
-
-      const { error: updateError } = await supabase
-        .from("products")
-        .update({ image_path: imagePath })
-        .eq("id", product.id);
-      if (updateError) {
-        const { error: cleanupError } = await supabase.storage
-          .from(PRODUCT_IMAGE_BUCKET)
-          .remove([imagePath]);
-        throw new Error(
-          cleanupError
-            ? `${updateError.message}. Uploaded image cleanup failed: ${cleanupError.message}`
-            : updateError.message,
-        );
-      }
-
-      let cleanupNotice = "";
-      if (product.image_path) {
-        const { error: cleanupError } = await supabase.storage
-          .from(PRODUCT_IMAGE_BUCKET)
-          .remove([product.image_path]);
-        if (cleanupError) {
-          cleanupNotice = ` The previous image could not be removed: ${cleanupError.message}`;
-        }
-      }
-
-      setMessage(`Image saved for ${formatProductName(product)}.${cleanupNotice}`);
-      onReload();
-    } catch (uploadError) {
-      setError(`Image was not saved: ${uploadError.message || "Unexpected upload error."}`);
+      const missingFunction =
+        receiveError.code === "PGRST202" ||
+        /could not find the function public\.receive_stock/i.test(receiveError.message || "");
+      setError(
+        missingFunction
+          ? "Stock was not updated: Supabase is missing the receive_stock function. Run the latest supabase/schema.sql in the Supabase SQL Editor, then retry."
+          : `Stock was not updated: ${receiveError.message || "Unexpected network error."}`,
+      );
     } finally {
       setBusyProductId(null);
     }
@@ -213,7 +150,6 @@ export default function StockManager({ products, loading, onReload }) {
                     <th scope="col">Mattress</th>
                     <th scope="col">On hand</th>
                     <th scope="col">Status</th>
-                    <th scope="col">Product image</th>
                     <th scope="col">Add received units</th>
                   </tr>
                 </thead>
@@ -246,23 +182,6 @@ export default function StockManager({ products, loading, onReload }) {
                           >
                             {status}
                           </span>
-                        </td>
-                        <td data-label="Product image">
-                          <label className="button button--secondary button--small upload-image-button">
-                            {product.image_path ? "Replace image" : "Upload image"}
-                            <input
-                              className="upload-image-input"
-                              type="file"
-                              accept="image/jpeg,image/png,image/webp"
-                              aria-label={`Upload image for ${formatProductName(product)}`}
-                              disabled={busyProductId !== null}
-                              onChange={(event) => {
-                                const file = event.target.files?.[0];
-                                event.target.value = "";
-                                if (file) uploadImage(product, file);
-                              }}
-                            />
-                          </label>
                         </td>
                         <td data-label="Add received units">
                           <div className="stock-receive">
