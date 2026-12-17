@@ -1,0 +1,11 @@
+# The Vite app lives in the nexora/ subfolder.
+[build]
+  base = "nexora"
+  # Install dependencies from the lockfile first so the build never runs without vite.
+  command = "npm ci && npm run build"
+  # Relative to the base directory: nexora/dist
+  publish = "dist"
+
+[build.environment]
+  # Vite 8 and its toolchain need a recent Node (some deps require >=22); 24 is the version the build was verified with.
+  NODE_VERSION = "24"
